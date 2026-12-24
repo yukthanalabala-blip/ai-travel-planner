@@ -1,13 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { createSampleTrip } from "./sampleTrip";
+import TripView from "./TripView";
+import type { Trip } from "./types";
 
 export default function Home() {
   const [destination, setDestination] = useState("");
   const [budget, setBudget] = useState("");
   const [days, setDays] = useState("3");
   const [travelers, setTravelers] = useState("1");
-  const [submitted, setSubmitted] = useState(false);
+  const [trip, setTrip] = useState<Trip | null>(null);
 
   return (
     <main className="mx-auto max-w-md p-10">
@@ -18,7 +21,14 @@ export default function Home() {
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          setSubmitted(true);
+          setTrip(
+            createSampleTrip({
+              destination,
+              budget: Number(budget),
+              days: Number(days),
+              travelers: Number(travelers),
+            })
+          );
         }}
       >
         <label className="flex flex-col gap-1">
@@ -56,29 +66,26 @@ export default function Home() {
             required
           />
         </label>
+
         <label className="flex flex-col gap-1">
-  Number of travelers
-  <input
-    className="rounded border p-2"
-    type="number"
-    min="1"
-    max="10"
-    value={travelers}
-    onChange={(event) => setTravelers(event.target.value)}
-    required
-  />
-</label>
+          Number of travelers
+          <input
+            className="rounded border p-2"
+            type="number"
+            min="1"
+            max="10"
+            value={travelers}
+            onChange={(event) => setTravelers(event.target.value)}
+            required
+          />
+        </label>
 
         <button className="rounded bg-blue-600 p-2 text-white" type="submit">
           Plan my trip
         </button>
       </form>
 
-      {submitted && (
-        <p className="mt-6 rounded border p-4">
-          Planning {days} days in {destination} for {travelers} travelers with a budget of ${budget}.
-        </p>
-      )}
+      {trip && <TripView trip={trip} />}
     </main>
   );
 }
