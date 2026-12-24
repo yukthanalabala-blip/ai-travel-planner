@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { createSampleTrip } from "./sampleTrip";
 import TripView from "./TripView";
 import type { Trip } from "./types";
 
@@ -11,6 +10,34 @@ export default function Home() {
   const [days, setDays] = useState("3");
   const [travelers, setTravelers] = useState("1");
   const [trip, setTrip] = useState<Trip | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Ask our server for a trip
+  async function planTrip() {
+    setLoading(true);
+    setError("");
+    setTrip(null);
+
+    try {
+      const response = await fetch("/api/trips", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ destination, budget, days, travelers }),
+      });
+      const data = await response.json();
+
+      if (response.ok) {
+        setTrip(data);
+      } else {
+        setError(data.error);
+      }
+    } catch {
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <main className="mx-auto max-w-md p-10">
@@ -21,14 +48,7 @@ export default function Home() {
         className="mt-6 flex flex-col gap-4"
         onSubmit={(event) => {
           event.preventDefault();
-          setTrip(
-            createSampleTrip({
-              destination,
-              budget: Number(budget),
-              days: Number(days),
-              travelers: Number(travelers),
-            })
-          );
+          planTrip();
         }}
       >
         <label className="flex flex-col gap-1">
@@ -80,11 +100,16 @@ export default function Home() {
           />
         </label>
 
-        <button className="rounded bg-blue-600 p-2 text-white" type="submit">
-          Plan my trip
+        <button
+          className="rounded bg-blue-600 p-2 text-white disabled:opacity-50"
+          type="submit"
+          disabled={loading}
+        >
+          {loading ? "Planning..." : "Plan my trip"}
         </button>
       </form>
 
+      {error && <p className="mt-6 text-red-500">{error}</p>}
       {trip && <TripView trip={trip} />}
     </main>
   );
